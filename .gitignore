@@ -1,0 +1,6 @@
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+kubeconfig*
