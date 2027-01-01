@@ -48,6 +48,11 @@ spec:
                   key: ADMIN_PASSWORD
           ports:
             - containerPort: 8000
+          # Keep serving while the cluster stops sending traffic here, so updates cause no errors
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet:
               path: /health

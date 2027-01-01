@@ -50,6 +50,11 @@ spec:
               value: mongodb://$(MONGO_USER):$(MONGO_PASSWORD)@db:27017/?authSource=admin
           ports:
             - containerPort: 5000
+          # Keep serving while the cluster stops sending traffic here, so updates cause no errors
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet:
               path: /health
