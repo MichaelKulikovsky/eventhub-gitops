@@ -1,0 +1,11 @@
+# Settings that are not secret. Passwords are in the Secret "eventhub-secrets" and the
+# bucket name is in the ConfigMap "eventhub-aws". Ansible creates both on the server.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: eventhub-config
+data:
+  API_URL: http://api:5000
+  TIMEZONE: Asia/Jerusalem
+  MONGO_DB: eventhub
+  BACKUP_KEEP: "7"

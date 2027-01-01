@@ -1,0 +1,72 @@
+# Run one now: kubectl -n eventhub create job --from=cronjob/backup backup-manual
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "0 2 * * *"
+  timeZone: Asia/Jerusalem
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: eventhub-backup
+              # BACKUP_BUCKET and AWS_DEFAULT_REGION. Access to S3 comes from the server's IAM role
+              envFrom:
+                - configMapRef:
+                    name: eventhub-aws
+              env:
+                - name: BACKUP_KEEP
+                  valueFrom:
+                    configMapKeyRef:
+                      name: eventhub-config
+                      key: BACKUP_KEEP
+                - name: MONGO_DB
+                  valueFrom:
+                    configMapKeyRef:
+                      name: eventhub-config
+                      key: MONGO_DB
+                - name: MONGO_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: eventhub-secrets
+                      key: MONGO_USER
+                - name: MONGO_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: eventhub-secrets
+                      key: MONGO_PASSWORD
+                - name: MONGO_URI
+                  value: mongodb://$(MONGO_USER):$(MONGO_PASSWORD)@db:27017/?authSource=admin
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
