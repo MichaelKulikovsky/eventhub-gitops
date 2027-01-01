@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eventhub
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MichaelKulikovsky/eventhub-gitops.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: eventhub
+  syncPolicy:
+    automated:
+      prune: true # a file deleted from Git is deleted from the cluster
+      selfHeal: true # a manual change in the cluster is reverted to what Git says
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
